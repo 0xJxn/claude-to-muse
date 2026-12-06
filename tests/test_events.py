@@ -62,3 +62,15 @@ class Events(BridgeCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Surrogates(BridgeCase):
+    def test_lone_surrogate_does_not_break_responses(self):
+        import json as _j
+        import urllib.request
+        body = _j.dumps({"title": "x\udc81y", "objective": "o"}).encode()  # ASCII-escaped lone surrogate
+        req = urllib.request.Request(self.url + "/task", data=body, method="POST",
+                                     headers={"Authorization": "Bearer " + __import__("helpers").TOKENS["claude"], "Content-Type": "application/json"})
+        tid = _j.loads(urllib.request.urlopen(req).read())["task_id"]
+        self.assertIn("x", self.c("observer").request("GET", f"/task/{tid}")["title"])
+        self.c("observer").request("GET", "/events")

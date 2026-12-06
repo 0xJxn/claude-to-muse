@@ -43,7 +43,7 @@ class Dash(BaseHTTPRequestHandler):
 
     def send(self, status, body, ctype="application/json; charset=utf-8", extra=None):
         if not isinstance(body, bytes):
-            body = json.dumps(body, ensure_ascii=False).encode()
+            body = json.dumps(body, ensure_ascii=False).encode("utf-8", "replace")
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))

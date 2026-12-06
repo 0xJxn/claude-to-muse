@@ -618,7 +618,8 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def _send(self, status, obj=None, raw=None, headers=None):
-        body = raw if raw is not None else json.dumps(obj, ensure_ascii=False).encode()
+        # stored text may hold lone surrogates from mis-decoded client input; never fail the response
+        body = raw if raw is not None else json.dumps(obj, ensure_ascii=False).encode("utf-8", "replace")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8" if raw is None else "application/octet-stream")
         self.send_header("Content-Length", str(len(body)))
