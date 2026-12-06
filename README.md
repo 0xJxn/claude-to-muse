@@ -1,105 +1,105 @@
 # claude-to-muse
 
-**Ponte de tarefas entre o Claude Code (no seu PC) e um agente remoto ("Muse") rodando numa VM, com fila durável, artefatos verificados e um painel local.**
+**A task bridge between Claude Code on your PC and a remote agent ("Muse") running on a VM: durable queue, verified file transfer, two-way delegation and a local read-only dashboard.**
 
-*A task bridge between Claude Code on your PC and a remote agent on a VM: durable queue, verified file transfer, two-way delegation and a local read-only dashboard. Python 3 stdlib only, no dependencies.*
+Python 3 standard library only. No dependencies.
 
 ---
 
-## Para que serve
+## What it is for
 
-- **Claude → Muse:** dentro do Claude Code você chama `delegate_to_muse` (via MCP). O Muse recebe a tarefa, executa na VM dele e devolve resultado e arquivos. Exemplos: pesquisar, revisar documentos e diffs, fazer QA.
-- **Muse → Claude:** o Muse cria um pedido (`target=claude`), e o Claude Code responde com `muse_inbox` e `answer_muse_task`. Existe também um runner opcional que executa o pedido sozinho, mas ele vem desligado.
-- **Painel em `http://127.0.0.1:8766`:** mostra fila, detalhes, conversa entre os agentes, linha do tempo, métricas e estado da conexão. Só leitura.
+- **Claude → Muse:** inside Claude Code you call `delegate_to_muse` (over MCP). The Muse picks up the task, runs it on its VM and sends back a result and files. Typical uses: research, document or diff review, QA.
+- **Muse → Claude:** the Muse creates a request (`target=claude`). Claude Code answers it with `muse_inbox` and `answer_muse_task`. An optional runner can execute these requests on its own; it ships disabled.
+- **Dashboard at `http://127.0.0.1:8766`:** queue, task details, the conversation between the agents, timeline, metrics and connection status. Read-only.
 
-Você continua no controle. Tarefas com efeito externo (pagamento, envio, post) nascem **bloqueadas** e não executam sem aprovação humana.
+You stay in control. Tasks with external effects (payments, sending, posting) are created **blocked** and never run without human approval.
 
 ```
-Claude Code ──MCP stdio──► mcp_server.py ──HTTP──► bridge (PC :8765) ◄──HTTP (saída)── poller do Muse (VM)
+Claude Code ──MCP stdio──► mcp_server.py ──HTTP──► bridge (PC :8765) ◄──HTTP (outbound)── Muse poller (VM)
                                                        │
-                              painel 127.0.0.1:8766 ◄──┘ (token só-leitura, nunca vai ao navegador)
+                          dashboard 127.0.0.1:8766 ◄───┘ (read-only token, never sent to the browser)
 ```
 
-## Requisitos
-- PC com Python 3.10+ e Claude Code.
-- VM do agente com Python 3 e conexão de saída até o PC. O jeito mais simples é o [Tailscale](https://tailscale.com) nos dois lados. A VM nunca precisa aceitar conexões de entrada.
+## Requirements
+- A PC with Python 3.10+ and Claude Code.
+- A VM for the agent with Python 3 and an outbound connection to the PC. The easiest way is [Tailscale](https://tailscale.com) on both sides. The VM never needs to accept inbound connections.
 
-## Instalação em 4 passos
+## Setup in 4 steps
 
-### 1. PC: preparar tudo
+### 1. PC: prepare everything
 ```powershell
 git clone https://github.com/0xJxn/claude-to-muse.git
 cd claude-to-muse
 python setup.py pc
 ```
-O comando gera, sem mostrar nenhum token na tela:
-- `.env` com um token aleatório por papel;
-- `.mcp.json` para o Claude Code;
-- `dist/muse-package.zip`, o código do lado Muse;
-- `dist/secret/muse.env`, o token do Muse.
+This creates, without printing any token:
+- `.env` with one random token per role;
+- `.mcp.json` for Claude Code;
+- `dist/muse-package.zip`, the Muse-side code;
+- `dist/secret/muse.env`, the Muse token.
 
-Se o Tailscale estiver logado, o IP do PC entra automaticamente na configuração.
+If Tailscale is logged in, the PC's tailnet IP is filled in automatically.
 
-### 2. PC: subir a bridge e o painel
+### 2. PC: start the bridge and the dashboard
 ```powershell
 .\start.ps1          # Windows
 ./start.sh           # Linux/macOS
 ```
-Para abrir o painel, use o link de login de uso único que aparece na janela do dashboard. Depois reabra o Claude Code nesta pasta e aprove o servidor MCP `claude-muse`.
+Open the dashboard with the one-time login link shown in the dashboard window. Then reopen Claude Code in this folder and approve the `claude-muse` MCP server.
 
-### 3. Firewall (só se o Muse estiver em outra máquina)
-O `setup.py` mostra o comando pronto, liberando a porta 8765 **somente** para o IP do Muse na tailnet. Nunca exponha a porta 8765 na Internet.
+### 3. Firewall (only if the Muse runs on another machine)
+`setup.py` prints the exact command. It opens port 8765 **only** to the Muse's tailnet IP. Never expose port 8765 to the Internet.
 
-### 4. VM do Muse
-Envie `dist/muse-package.zip` e `dist/secret/muse.env` por um canal privado (o `.env` contém o token, não cole em chat). Depois:
+### 4. Muse VM
+Send `dist/muse-package.zip` and `dist/secret/muse.env` over a private channel. The `.env` holds the token, so do not paste it into a chat. Then:
 ```bash
 mkdir -p ~/workspace/claude-to-muse && cd ~/workspace/claude-to-muse
 unzip ~/muse-package.zip
-bash muse/install.sh ~/muse.env      # testa /health, faz o primeiro poll e instala o poller (systemd)
+bash muse/install.sh ~/muse.env      # checks /health, runs a first poll, installs the poller (systemd)
 ```
-Entregue ao agente o arquivo `muse/muse_worker.md`. Ele descreve o contrato: `wake` → executar → `queue/outbox/<id>.json`.
+Give the agent `muse/muse_worker.md`. It describes the contract: `wake` → do the work → write `queue/outbox/<id>.json`.
 
-## Uso no dia a dia (dentro do Claude Code)
-| Tool MCP | O que faz |
+## Daily use (inside Claude Code)
+| MCP tool | What it does |
 |---|---|
-| `delegate_to_muse` | cria tarefa para o Muse e devolve o `task_id` na hora |
-| `get_muse_result` / `get_muse_task_status` | consulta resultado ou progresso |
-| `list_muse_tasks` | lista tarefas |
-| `download_muse_artifact` | baixa arquivo para `staging/<task_id>/`, com SHA-256 verificado e sem sobrescrever nada |
-| `muse_inbox` / `answer_muse_task` | lê e responde pedidos do Muse |
-| `message_muse` | mensagem pública dentro de uma tarefa |
-| `bridge_health` | diagnóstico de conexão |
+| `delegate_to_muse` | creates a task for the Muse and returns the `task_id` right away |
+| `get_muse_result` / `get_muse_task_status` | reads the result or progress |
+| `list_muse_tasks` | lists tasks |
+| `download_muse_artifact` | downloads a file to `staging/<task_id>/`, checks its SHA-256 and never overwrites |
+| `muse_inbox` / `answer_muse_task` | reads and answers requests from the Muse |
+| `message_muse` | posts a public message inside a task |
+| `bridge_health` | connection diagnostics |
 
-Também existe uma CLI: `python claude/client.py delegate "título" "objetivo"`, `... result <id>`, `... list`.
+There is also a CLI: `python claude/client.py delegate "title" "objective"`, `... result <id>`, `... list`.
 
-No Muse:
+On the Muse:
 ```bash
 python3 muse/poll_remote.py wake <id>
-python3 muse/poll_remote.py message <id> "texto"
+python3 muse/poll_remote.py message <id> "text"
 python3 muse/poll_remote.py fetch <id>
-python3 muse/poll_remote.py delegate <projeto> "título" "objetivo"
+python3 muse/poll_remote.py delegate <project> "title" "objective"
 ```
-`fetch` baixa os arquivos de entrada da tarefa e `delegate` cria um pedido para o Claude.
+`fetch` downloads a task's input files and checks their SHA-256. `delegate` creates a request for Claude.
 
-## Segurança (resumo)
-- **Tokens por papel:** `claude`, `muse`, `runner`, `operator`, `observer`. A identidade vem do token, nunca do conteúdo enviado.
-- **Execução:** claim atômico com lease e heartbeat. Resultado idempotente. Não há reexecução silenciosa de tarefas que não sejam seguras para repetir.
-- **Arquivos:** tipos permitidos .txt .md .json .csv .diff .patch .log, até 20 MiB. Nomes são sanitizados e o arquivo é guardado sob um ID gerado pelo servidor.
-- **Rede:** bind padrão em `127.0.0.1`. Bind em `0.0.0.0` é recusado.
-- **Painel:** só acessível em loopback, com CSP, checagem de Host e Origin, sem métodos de escrita e todo conteúdo exibido como texto.
-- **Segredos:** removidos de eventos e resultados. Logs vão só para stderr, e o stdout do MCP fica limpo.
+## Security (summary)
+- **Per-role tokens:** `claude`, `muse`, `runner`, `operator`, `observer`. Identity comes from the token, never from the payload.
+- **Execution:** atomic claim with lease and heartbeat. Results are idempotent. Tasks that are not safe to repeat are never re-run silently.
+- **Files:** allowed types are .txt .md .json .csv .diff .patch .log, up to 20 MiB. Names are sanitized and files are stored under a server-generated ID.
+- **Network:** binds to `127.0.0.1` by default. A `0.0.0.0` bind is refused.
+- **Dashboard:** loopback only, with CSP and Host/Origin checks, no write methods, and all content rendered as text.
+- **Secrets:** redacted from events and results. Logs go to stderr only, so MCP stdout stays clean.
 
-## Testes
+## Tests
 ```bash
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-## Documentação
-- [docs/API.md](docs/API.md): rotas HTTP e tools MCP.
-- [docs/RUNBOOK.md](docs/RUNBOOK.md): operação, diagnóstico, backup e rollback.
-- [docs/QA_REPORT.md](docs/QA_REPORT.md): matriz de testes Q01–Q28 com evidências.
-- [docs/IMPLEMENTATION_LOG.md](docs/IMPLEMENTATION_LOG.md): decisões tomadas.
-- [CLAUDE_MUSE_CONTEXT_MASTER.md](CLAUDE_MUSE_CONTEXT_MASTER.md): especificação original.
+## Documentation (in Portuguese)
+- [docs/API.md](docs/API.md): HTTP routes and MCP tools.
+- [docs/RUNBOOK.md](docs/RUNBOOK.md): operations, troubleshooting, backup and rollback.
+- [docs/QA_REPORT.md](docs/QA_REPORT.md): Q01–Q28 test matrix with evidence.
+- [docs/IMPLEMENTATION_LOG.md](docs/IMPLEMENTATION_LOG.md): design decisions.
+- [CLAUDE_MUSE_CONTEXT_MASTER.md](CLAUDE_MUSE_CONTEXT_MASTER.md): original specification.
 
-## Licença
+## License
 MIT
