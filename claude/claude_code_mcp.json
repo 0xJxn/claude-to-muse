@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "claude-muse": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["C:/CAMINHO/claude-muse-bridge/claude/mcp_server.py"],
+      "env": { "MUSE_BRIDGE_URL": "http://127.0.0.1:8765", "BRIDGE_TOKEN_CLAUDE": "${BRIDGE_TOKEN_CLAUDE}" }
+    }
+  }
+}

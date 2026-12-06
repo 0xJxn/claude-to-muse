@@ -1,0 +1,7 @@
+{
+  "sandbox": {
+    "path": "C:/CAMINHO/para/projeto-de-teste",
+    "allowed_tools": ["Read", "Glob", "Grep"],
+    "timeout_seconds": 600
+  }
+}

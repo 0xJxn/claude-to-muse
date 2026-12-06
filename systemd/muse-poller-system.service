@@ -1,0 +1,18 @@
+# System unit (VM without user bus). /etc is ephemeral: reinstall after VM swap.
+# HTTPS_PROXY is only needed because systemd does not inherit the runtime env; put it in a 600 drop-in:
+#   /etc/systemd/system/muse-poller.service.d/proxy.conf  ->  [Service]\nEnvironment=HTTPS_PROXY=<runtime proxy>
+[Unit]
+Description=Muse bridge v2 poller/sync (outbound only)
+After=network-online.target
+
+[Service]
+
+WorkingDirectory=/home/USER/workspace/claude-muse-bridge-v2
+ExecStart=/usr/bin/python3 muse/poll_remote.py loop
+Restart=on-failure
+RestartSec=10
+KillSignal=SIGTERM
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

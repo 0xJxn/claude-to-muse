@@ -1,0 +1,10 @@
+*.log
+*.pyc
+.env
+.mcp.json
+__pycache__/
+config/projects.json
+data/
+dist/
+queue/
+staging/

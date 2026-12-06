@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude ↔ Muse · Painel</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<aside class="side">
+  <div class="brand">Claude <span aria-hidden="true">↔</span> Muse</div>
+  <nav>
+    <a href="#overview" data-view="overview">Visão geral</a>
+    <a href="#tasks" data-view="tasks">Tarefas</a>
+    <a href="#comms" data-view="comms">Comunicação</a>
+    <a href="#activity" data-view="activity">Atividades</a>
+    <a href="#diag" data-view="diag">Diagnóstico</a>
+  </nav>
+  <p class="ro">Somente leitura</p>
+</aside>
+<div class="main">
+  <header class="top">
+    <span id="h-bridge" class="pill">bridge: …</span>
+    <span id="h-mode" class="pill">modo: …</span>
+    <span id="h-agents"></span>
+    <span id="h-sync" class="muted">sincronizando…</span>
+  </header>
+  <div id="banner" class="banner" hidden></div>
+  <main id="view" tabindex="-1"></main>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

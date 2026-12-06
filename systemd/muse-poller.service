@@ -1,0 +1,16 @@
+# User unit (no root, survives in ~/.config if the home is durable).
+# Install: mkdir -p ~/.config/systemd/user && cp systemd/muse-poller.service ~/.config/systemd/user/
+#          systemctl --user daemon-reload && systemctl --user enable --now muse-poller.service
+[Unit]
+Description=Muse bridge v2 poller/sync (outbound only)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/workspace/claude-muse-bridge-v2
+ExecStart=/usr/bin/python3 muse/poll_remote.py loop
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
