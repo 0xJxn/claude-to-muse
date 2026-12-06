@@ -25,7 +25,7 @@ Ambiente: Windows 10 Pro, Python 3.14.3, Claude Code 2.1.319. Todos os testes ro
 | Q07 | PASS local | `test_q07_disconnect_before_and_after_publish` (outbox preservada; replay `duplicate:true`; 1 único `task.result`) |
 | Q08 | PASS local | `test_q08_restart_during_claim` (restart com lease ativo → conclui com o mesmo lease) |
 | Q09 | PASS (real) | 2026-12-06 16:45–16:47Z: Muse real (VM <MUSE_TAILNET_IP>) importou `81a48f52-2482-4dff-83ff-42fb139db233` via tailnet, wake (seq 17), message (seq 18), result done; mesmo ID consultado no PC |
-| Q10 | **BLOCKED** (real) / PASS local (binário fake) | `test_q10_local_fake_binary`: runner roda no cwd da allowlist, ferramentas read-only, tokens fora do env da sessão. Real: runner desativado por política + CLI sem login. Tarefa real `c13abc56-…` (Muse→Claude) segue `pending` |
+| Q10 | PASS (real, via MCP) / runner BLOCKED | Pedido real do Muse `3787da93-…` respondido por sessão Claude Code real via `answer_muse_task`; Muse leu o resultado. Runner automático segue desativado (CLI sem login) |
 | Q11 | BLOCKED | `ANTHROPIC_API_KEY` não provisionada na VM; `call_claude.py` sai com código 2 "BLOCKED" |
 | Q12 | PASS (real Muse→Claude) / PASS local (Claude→Muse) | `relatorio.md` 1477 B publicado pelo Muse; baixado no PC para `staging/81a48f52…/` com SHA-256 `1f41ffd0…8644` idêntico. Upload Claude→Muse real ainda não exercitado |
 | Q13 | PASS local | `test_q13_traversal_types_size` (`../` → basename; .exe/.zip/.sh/oculto → 422; >20 MiB → 413/abort sem gravar; lease inválido → 409) |
@@ -39,7 +39,7 @@ Ambiente: Windows 10 Pro, Python 3.14.3, Claude Code 2.1.319. Todos os testes ro
 | Q21 | PASS local + real | bind 127.0.0.1; sessão via link único; CSP; nenhum token no HTML/JS/API (`test_q21_*`) |
 | Q22 | PASS local + real | `test_q22_q23_*` (IDs do painel = API canônica); captura real: 4 tarefas, contadores por direção |
 | Q23 | PASS (real) | pedido (claude) → wake/message/result (muse) correlacionados por task_id/trace_id no painel |
-| Q24 | PARCIAL (real) | stop/start do poller com tarefas finalizadas não duplicou resultado; teste de livro pendente na tarefa `73872797-c4f8-4bbd-afd9-579ed82f0302`. Bug do lock stale corrigido em v2.2 |
+| Q24 | PASS (real) | Muse parou/religou o poller durante o doing da tarefa `73872797-…`; servidor com um único `task.result` (seq 31) |
 | Q25 | PASS local | Host 421, Origin/Sec-Fetch 403, mutação 405, path traversal 404, HTML entregue como dado, sem `innerHTML` |
 | Q26 | PASS local | histórico e sequência preservados após restart |
 | Q27 | PASS local + real | `/agents/status` por componente; o painel distingue ativo/atrasado/sem sinal/runner desativado (captura real) |

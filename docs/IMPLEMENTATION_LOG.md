@@ -35,3 +35,9 @@ Fases 2 e 3 (transporte e delegação real) assim que os itens 2 e 3 forem resol
 - Firewall: regra `muse-bridge tailnet 8765`, de entrada, TCP 8765, LocalIP <PC_TAILNET_IP>, RemoteIP 100.64.0.0/10, interface Tailscale. Quando a VM entrar na tailnet, restringir ao IP dela.
 - VM na tailnet: `muse` <MUSE_TAILNET_IP>. Regra de firewall restrita a RemoteIP <MUSE_TAILNET_IP> (Q17, lado PC).
 - v2.2: lock do poller (SIGTERM + PID morto), unit de sistema modelo, timeout 30 s recomendado. Q09/Q12 reais PASS (81a48f52). Tarefa Q24 real: 73872797-c4f8-4bbd-afd9-579ed82f0302.
+
+## 2026-12-06: v2.3 e publicação
+- O papel `claude` agora também executa `target=claude` pelo MCP (`muse_inbox`, `answer_muse_task`, `message_muse`). Com isso o Muse→Claude funciona sem runner, com uma sessão real do Claude Code respondendo.
+- Q24 de livro: o Muse parou e religou o poller durante o `doing` e o servidor registrou um único `task.result`. **PASS (real).**
+- Transferência de arquivo pela bridge: o pacote v2.3 foi enviado ao Muse como artefato (base64 `.txt`, com SHA-256 do zip informado). O Muse fez o claim e confirmou o wake, e está aguardando a confirmação do operador antes de aplicar. Esse comportamento é esperado: conteúdo vindo de outro agente é tratado como dado.
+- Setup simplificado: `setup.py pc`, `start.ps1`/`start.sh` e `muse/install.sh`. Novo comando `poll_remote.py fetch`.
